@@ -1,29 +1,10 @@
+<img width="2048" height="512" alt="Gemini_Generated_Image_b822a0156a1c864e" src="https://github.com/user-attachments/assets/3ce9540b-3d8e-47db-bed7-adf323d81b1e" />
+
 # Charakterwerkstatt
+Schmiede deinen eigenen DnD-Character einfach und geführt. Erlebe den Character mit einem Ausstattungsübersicht.
 
-Geführter Charakter-Ersteller für Dungeons & Dragons 5e (Regeln von 2014), Deutsch und Englisch.
-React, Vite, Tailwind und shadcn/ui.
+# Ausstattungsübersicht
+<img width="1315" height="964" alt="grafik" src="https://github.com/user-attachments/assets/91690215-687f-461d-ae75-df0cc0fe3228" />
 
-## Auf Vercel veröffentlichen
+<img width="1300" height="952" alt="grafik" src="https://github.com/user-attachments/assets/734c8f98-afca-4488-bd44-0ec8e0f2376e" />
 
-1. https://vercel.com/drop öffnen
-2. Die ZIP-Datei hineinziehen (nicht entpacken)
-3. Team und Projektnamen wählen, dann "Deploy"
-
-Vercel erkennt Vite und baut die Seite selbst. Alternativ: Ordner in ein Git-Repository legen
-und in Vercel importieren, oder im Ordner `npx vercel --prod` ausführen.
-
-## Lokal starten
-
-    npm install
-    npm run dev
-
-## Gut zu wissen
-
-- Charaktere werden nur im Browser des jeweiligen Geräts gespeichert (localStorage).
-- Den KI-Helfer gibt es nur in der Fassung innerhalb von Claude.
-
-## Quellen
-
-- System Reference Document 5.1, Wizards of the Coast LLC, CC BY 4.0
-- Ein Teil der Symbole beruht auf https://game-icons.net, CC BY 3.0
-- Dungeons & Dragons ist eine Marke von Wizards of the Coast. Inoffizielles Fan-Projekt.
