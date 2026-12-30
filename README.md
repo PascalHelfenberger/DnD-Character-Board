@@ -65,20 +65,9 @@ Alle Werte, Fertigkeiten, Angriffe und Zauber auf einer Seite. Tippe einen Wert 
 </p>
 
 <h2><img src="docs/kopf-starten.webp" alt="Loslegen" width="100%"></h2>
-
-**Auf dem eigenen Computer** (Node.js ab Version 20)
-
-```bash
-git clone https://github.com/PascalHelfenberger/DnD-Character-Board.git
-cd DnD-Character-Board
-npm install
-npm run dev
 ```
-
-**Auf Vercel**
-
-1. Auf [vercel.com/new](https://vercel.com/new) dieses Repository importieren.
-2. Auf „Deploy“ klicken. Vercel erkennt Vite und baut die Seite selbst.
+https://dnd-character-board.vercel.app/
+´´´
 
 **Gut zu wissen**
 
