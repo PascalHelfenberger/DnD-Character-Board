@@ -1,6 +1,6 @@
 /* Rahmen der App: Werkzeugzeile, Titelbanner, Ansichten, untere Navigation für Telefone, Helfer. */
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Dices, Hammer, MessageCircle, Plus, ScrollText, Send, Square, Trash2, Undo2, UserRound, X } from 'lucide-react'
+import { ChevronDown, Dices, Hammer, HeartPulse, MessageCircle, Plus, ScrollText, Send, Square, Trash2, Undo2, UserRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Progress } from '@/components/ui/progress'
@@ -15,6 +15,7 @@ import { Step, TodoList } from './Steps'
 import { DiceView } from './Views'
 import { SheetView } from './Bogen'
 import { HeldView } from './Held'
+import { PlayView } from './Spiel'
 import { Figure } from './figures'
 import banner from './assets/banner.jpg'
 import icon from './assets/icon-small.jpg'
@@ -24,7 +25,7 @@ function useIsMobile() {
   useEffect(() => { const mq = window.matchMedia(q), f = () => setM(mq.matches); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f) }, [])
   return m
 }
-const views = () => [['erstellen', L('Erstellen', 'Build'), Hammer], ['held', L('Held', 'Hero'), UserRound], ['bogen', L('Bogen', 'Sheet'), ScrollText], ['wuerfel', L('Würfel', 'Dice'), Dices]]
+const views = () => [['erstellen', L('Erstellen', 'Build'), Hammer], ['held', L('Held', 'Hero'), UserRound], ['bogen', L('Bogen', 'Sheet'), ScrollText], ['spiel', L('Im Spiel', 'Play'), HeartPulse], ['wuerfel', L('Würfel', 'Dice'), Dices]]
 
 function LangToggle() {
   return (
@@ -58,7 +59,7 @@ function BottomNav() {
   return (
     <nav className="safe-b fixed inset-x-0 bottom-0 z-30 bg-[#100c0a] md:hidden" aria-label={L('Ansichten', 'Views')}>
       <Band thin />
-      <div className={cn('grid', standalone ? 'grid-cols-4' : 'grid-cols-5')}>
+      <div className={cn('grid', standalone ? 'grid-cols-5' : 'grid-cols-6')}>
         {views().map(v => { const Icon = v[2]; return <a key={v[0]} href={'#' + v[0]} aria-current={S.view === v[0] ? 'page' : undefined} className={cn(item, S.view === v[0] && 'bg-primary/30 text-gold-hi')}><Icon className="size-5" />{v[1]}</a> })}
         {!standalone && <button type="button" className={cn(item, 'text-gold-hi')} onClick={() => act.helper(true)}><MessageCircle className="size-5" />{L('Helfer', 'Helper')}</button>}
       </div>
@@ -132,8 +133,8 @@ function StepStrip() {
 function LiveBody() {
   const must = V.todos.filter(t => t.must)
   return (<>
-    <div className="grid grid-cols-3 gap-2">{AB.map(a => <Stat key={a.id} title={a.de} label={a.ab} value={V.score[a.id] == null ? '–' : R.fmt(V.mod[a.id])} sub={V.score[a.id] == null ? L('offen', 'open') : L('Wert ', 'score ') + V.score[a.id]} />)}</div>
-    <div className="grid grid-cols-4 gap-2"><Stat label={L('RK', 'AC')} value={C.cls || C.race ? V.ac : '–'} /><Stat label={L('TP', 'HP')} value={V.hp == null ? '–' : V.hp} /><Stat label="INI" value={R.fmt(V.init)} /><Stat label={L('Tempo', 'Speed')} value={R.m(V.speed)} /></div>
+    <div className="grid grid-cols-2 gap-2">{AB.map(a => <Stat key={a.id} title={a.de} label={a.de} value={V.score[a.id] == null ? '–' : R.fmt(V.mod[a.id])} sub={V.score[a.id] == null ? L('offen', 'open') : L('Wert ', 'score ') + V.score[a.id]} />)}</div>
+    <div className="grid grid-cols-2 gap-2"><Stat label={L('Rüstungsklasse', 'Armor Class')} value={C.cls || C.race ? V.ac : '–'} /><Stat label={L('Trefferpunkte', 'Hit points')} value={V.hp == null ? '–' : V.hp} /><Stat label="Initiative" value={R.fmt(V.init)} /><Stat label={L('Bewegungsrate', 'Speed')} value={R.m(V.speed)} /></div>
     <p className="text-sm text-muted-foreground">{L('Übungsbonus', 'Proficiency bonus')} +{V.prof} · {L('Passive Wahrnehmung', 'Passive Perception')} {V.passive}</p>
     <div className="flex flex-col gap-1.5"><h3 className="title"><E>{must.length ? L('Noch offen', 'Still open') : L('Alles Nötige ist erledigt', 'Everything required is done')}</E></h3><TodoList items={must.slice(0, 7)} jump />{must.length > 7 && <p className="text-sm text-muted-foreground">{L('und ' + (must.length - 7) + ' weitere', 'and ' + (must.length - 7) + ' more')}</p>}</div>
   </>)
@@ -210,11 +211,12 @@ export default function App() {
         {S.view === 'erstellen' && <Create />}
         {S.view === 'held' && <HeldView mobile={mobile} />}
         {S.view === 'bogen' && <SheetView />}
+        {S.view === 'spiel' && <PlayView key={C.id} />}
         {S.view === 'wuerfel' && <DiceView key={I.lang} />}
       </main>
       <footer className="mx-auto max-w-[1320px] px-4 pb-28 text-[.8rem] text-muted-foreground md:pb-10">
         <Band thin className="mb-3" />
-        <p>{L('Regelbegriffe und Werte folgen der 5. Edition (Regeln von 2014); alle Erklärungen sind eigene Kurzfassungen, zum Nachschlagen dient ', 'Rules terms and values follow 5th edition (2014 rules); all explanations are our own short summaries, for reference see ')}<a className="underline" href="https://dnd5e.wikidot.com/">dnd5e.wikidot.com</a>. This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC, available at dnd.wizards.com/resources/systems-reference-document and licensed under the Creative Commons Attribution 4.0 International License. {L('Dungeons & Dragons ist eine Marke von Wizards of the Coast; diese Seite ist ein privates Fan-Werkzeug ohne Verbindung zum Hersteller.', 'Dungeons & Dragons is a trademark of Wizards of the Coast; this page is a private fan tool with no connection to the publisher.')} {L('Symbole: ', 'Icons: ')}<a className="underline" href="https://game-icons.net">game-icons.net</a>, CC BY 3.0.</p>
+        <p>{L('Regelbegriffe und Werte folgen der 5. Edition (Regeln von 2014); alle Erklärungen sind eigene Kurzfassungen, zum Nachschlagen dient ', 'Rules terms and values follow 5th edition (2014 rules); all explanations are our own short summaries, for reference see ')}<a className="underline" href="https://dnd5e.wikidot.com/">dnd5e.wikidot.com</a>. This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC, available at dnd.wizards.com/resources/systems-reference-document and licensed under the Creative Commons Attribution 4.0 International License. {L('Dungeons & Dragons ist eine Marke von Wizards of the Coast; diese Seite ist ein privates Fan-Werkzeug ohne Verbindung zum Hersteller.', 'Dungeons & Dragons is a trademark of Wizards of the Coast; this page is a private fan tool with no connection to the publisher.')}</p>
       </footer>
       <Effect />
       <BottomNav />

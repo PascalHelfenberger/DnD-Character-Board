@@ -113,7 +113,7 @@
   /* Voraussetzung eines Talents: null, wenn erfüllt, sonst Text */
   R.unmet = (need, d) => {
     if (!need) return null;
-    const nm = a => D.by(D.abilities, a).de, sc = a => (d.score[a] == null ? 0 : d.score[a]);
+    const nm = a => D.by(D.abilities, a).de, b = d.raw || d, sc = a => (b.score[a] == null ? 0 : b.score[a]);
     if (need.ab) for (const a of Object.keys(need.ab)) if (sc(a) < need.ab[a]) return L('braucht ', 'needs ') + nm(a) + ' ' + need.ab[a];
     if (need.any && !Object.keys(need.any).some(a => sc(a) >= need.any[a])) return L('braucht ', 'needs ') + Object.keys(need.any).map(a => nm(a) + ' ' + need.any[a]).join(L(' oder ', ' or '));
     if (need.armor && !d.armorBefore.includes(need.armor)) return L('braucht Übung mit ' + { light: 'leichter', medium: 'mittelschwerer', heavy: 'schwerer' }[need.armor] + ' Rüstung', 'needs proficiency with ' + need.armor + ' armor');
@@ -150,8 +150,19 @@
     return inv;
   };
 
-  R.derive = c => {
+  /* ---------- Im Spiel: Änderungen, Zustände, Trefferpunkte ----------
+     c.play hält alles, was sich am Spieltisch ändert. Der gebaute Charakter darunter bleibt gleich; d.raw sind seine Werte ohne Änderungen. */
+  R.PLAY = () => ({ hp: null, temp: 0, slots: 0, hd: 0, ok: 0, bad: 0, ex: 0, conds: [], mods: [], log: [] });
+  R.play = c => Object.assign(R.PLAY(), c.play || {});
+  R.STILL = ['grappled', 'restrained', 'paralyzed', 'petrified', 'stunned', 'unconscious'];
+  const played = p => p.ex > 0 || p.conds.length > 0 || p.mods.some(m => !m.off) || p.hp != null || p.temp > 0;
+
+  R.derive = (c, raw) => {
     const s = R.src(c), d = { s, prof: 2, level: 1 };
+    const P = R.play(c), live = !raw && played(P), d0 = live ? R.derive(c, true) : null, on = live ? P.mods.filter(m => !m.off).reduce((t, m) => t.concat(m.ch), []) : [];
+    const plus = t => on.reduce((n, x) => n + (x.t === t && x.op !== 'set' ? x.n : 0), 0);
+    const eff = (t, v) => { const st = on.filter(x => x.t === t && x.op === 'set'); return (st.length ? st[st.length - 1].n : v) + plus(t); };
+    d.raw = d0;
     const picks = k => c.picks[k] || [];
     const defs = R.pickDefs(c), opts = R.chosen(c, defs), vals = types => valuesOf(c, defs, types);
     d.opts = opts;
@@ -162,7 +173,7 @@
     [s.race, s.sub].concat(opts).forEach(x => x && Object.keys(x.bonus || {}).forEach(a => { d.bonus[a] += x.bonus[a]; }));
     vals(['ability']).forEach(a => { if (a in d.bonus) d.bonus[a] += 1; });
     d.score = {}; d.mod = {};
-    AB.forEach(a => { d.score[a] = c.base[a] == null ? null : c.base[a] + d.bonus[a]; d.mod[a] = d.score[a] == null ? 0 : R.mod(d.score[a]); });
+    AB.forEach(a => { d.score[a] = c.base[a] == null ? null : Math.max(0, Math.min(30, eff(a, c.base[a] + d.bonus[a]))); d.mod[a] = d.score[a] == null ? 0 : R.mod(d.score[a]); });
     d.abilitiesDone = AB.every(a => c.base[a] != null);
 
     // Übung
@@ -174,11 +185,11 @@
     const expert = new Set(picks('c:expertise').concat(...defs.filter(x => x.expert).map(x => picks(x.id))));
     d.skills = D.skills.map(k => {
       const prof = skillSet.has(k.id), ex = prof && expert.has(k.id);
-      return { id: k.id, de: k.de, en: k.en, ab: k.ab, prof, expert: ex, bonus: d.mod[k.ab] + (prof ? d.prof : 0) + (ex ? d.prof : 0) };
+      return { id: k.id, de: k.de, en: k.en, ab: k.ab, prof, expert: ex, bonus: d.mod[k.ab] + (prof ? d.prof : 0) + (ex ? d.prof : 0) + plus('checks') + plus('sk:' + k.id) };
     });
     d.skillSet = skillSet;
-    d.saves = D.abilities.map(a => { const prof = (!!s.cls && s.cls.saves.includes(a.id)) || (has('saveFromAbil') && picks('x:fabil').includes(a.id)); return { id: a.id, de: a.de, prof, bonus: d.mod[a.id] + (prof ? d.prof : 0) }; });
-    d.passive = 10 + d.skills.find(k => k.id === 'perception').bonus + sum('passive');
+    d.saves = D.abilities.map(a => { const prof = (!!s.cls && s.cls.saves.includes(a.id)) || (has('saveFromAbil') && picks('x:fabil').includes(a.id)); return { id: a.id, de: a.de, prof, bonus: d.mod[a.id] + (prof ? d.prof : 0) + plus('saves') + plus('sv:' + a.id) }; });
+    d.passive = 10 + d.skills.find(k => k.id === 'perception').bonus + sum('passive') + plus('passive');
 
     const uniq = a => Array.from(new Set(a));
     const all = (key) => [s.race, s.sub, s.cls, s.bg].concat(opts).reduce((t, x) => t.concat(x && x[key] ? x[key] : []), []);
@@ -215,6 +226,7 @@
       (ok.length ? ok : []).forEach(a => { if (!worn || acWith(a, false).val > acWith(worn, false).val) worn = a; });
       if (worn && acWith(null, false).val > acWith(worn, false).val) worn = null;
     } else if (c.armor !== 'none') worn = D.by(D.armor, c.armor);
+    if (d0) worn = d0.worn; // Änderungen im Spiel ziehen nicht von selbst andere Ausrüstung an
     // Hände: Hauptwaffe, Nebenhand (Schild oder leichte Zweitwaffe), Fernkampfwaffe
     const ownW = id => (d.inv.weapons[id] ? D.by(D.weapons, id) : null);
     const isMelee = w => w.cat[1] === 'm', two = w => w.props.includes('2'), light = w => w.props.includes('l');
@@ -232,11 +244,13 @@
     if (!shield && c.off !== 'none') {
       if (c.off && c.off !== 'auto' && c.off !== 'shield') { if (offOk(ownW(c.off))) off = ownW(c.off); } else if ((c.off || 'auto') === 'auto') off = best(melee.filter(offOk));
     }
-    const rng = c.ranged === 'none' ? null : (c.ranged && c.ranged !== 'auto' && ownW(c.ranged) && !isMelee(ownW(c.ranged))) ? ownW(c.ranged) : best(rangedW);
+    const rng = c.ranged === 'none' ? null : (c.ranged && c.ranged !== 'auto' && ownW(c.ranged) && !isMelee(ownW(c.ranged))) ? ownW(c.ranged) : d0 ? d0.hand.ranged : best(rangedW);
+    if (d0) { main = d0.hand.main; off = d0.hand.off; shield = d0.hand.shield; }
     d.hand = { main, off, shield, ranged: rng }; d.offOk = offOk; d.isTwo = two;
     d.worn = worn; d.shieldOn = shield;
     const ac = acWith(worn, shield); d.ac = ac.val; d.acHow = ac.how;
     if (off && has('dual')) { d.ac += 1; d.acHow += L(' + Talent 1', ' + feat 1'); }
+    { const v = eff('ac', d.ac); if (v !== d.ac) { d.acHow += L(' · im Spiel geändert von ', ' · changed in play from ') + d.ac + L(' auf ', ' to ') + v; d.ac = v; } }
     d.warn = [];
     if (worn && !d.knowsArmor(worn)) d.warn.push(L('Du bist mit ' + worn.de + ' nicht geübt: Nachteil auf viele Würfe, und du kannst nicht zaubern.', 'You are not proficient with ' + worn.de + ': disadvantage on many rolls, and you cannot cast spells.'));
     if (shield && !d.armorProf.includes('shield')) d.warn.push(L('Du bist mit Schilden nicht geübt.', 'You are not proficient with shields.'));
@@ -246,9 +260,14 @@
 
     d.speed = ((s.sub && s.sub.speed) || (s.race ? s.race.speed : 9)) + sum('speed');
     if (worn && worn.str && d.score.str != null && d.score.str < worn.str && !(s.race && s.race.id === 'dwarf')) { d.speed -= 3; d.warn.push(L(worn.de + ' braucht Stärke ' + worn.str + ': Bewegungsrate um 3 m gesenkt.', worn.de + ' needs Strength ' + worn.str + ': speed reduced by 10 ft.')); }
-    d.init = d.mod.dex + sum('init');
+    d.speed = Math.max(0, eff('speed', d.speed));
+    if (live && P.ex >= 2) d.speed = Math.floor(d.speed / 3) * 1.5; // halbiert, auf ganze Felder abgerundet
+    if (live && (P.ex >= 5 || P.conds.some(x => R.STILL.includes(x)))) d.speed = 0;
+    d.init = d.mod.dex + sum('init') + plus('init');
     d.hd = s.cls ? s.cls.hd : null;
     d.hp = s.cls ? Math.max(1, s.cls.hd + d.mod.con + ((s.sub && s.sub.hp) || 0) + sum('hp')) : null;
+    if (d.hp != null) { d.hp = Math.max(1, eff('hpmax', d.hp)); if (live && P.ex >= 4) d.hp = Math.max(1, Math.floor(d.hp / 2)); }
+    d.cur = d.hp == null ? null : raw || P.hp == null ? d.hp : Math.max(0, Math.min(P.hp, d.hp)); d.temp = raw ? 0 : P.temp;
     d.gp = s.bg ? s.bg.gp : 0;
 
     // Angriffe
@@ -260,15 +279,16 @@
       if ((w.props.includes('f') || monkW) && d.mod.dex > d.mod.str) ab = 'dex';
       if ((w.props.includes('f') || monkW) && d.mod.str > d.mod.dex) ab = 'str';
       const prof = d.knowsWeapon(w), m = d.mod[ab];
-      const bonus = m + (prof ? d.prof : 0) + (ranged && s.style && s.style.id === 'archery' ? 2 : 0);
-      const dm = (die, plus) => { const t = m + (plus || 0); return R.dice(die) + (t ? (t > 0 ? '+' : '−') + Math.abs(t) : ''); };
+      const bonus = m + (prof ? d.prof : 0) + (ranged && s.style && s.style.id === 'archery' ? 2 : 0) + plus('atk');
+      const dm = (die, add) => { const t = m + (add || 0) + plus('dmg'); return R.dice(die) + (t ? (t > 0 ? '+' : '−') + Math.abs(t) : ''); };
       const duel = s.style && s.style.id === 'dueling' && !ranged && !two(w) && !off ? 2 : 0;
-      return { id, name: w.de, en: I.lang === 'en' ? '' : w.en, n: d.inv.weapons[id], bonus, prof, ab, dmg: dm(w.dmg, duel) + ' ' + D.dmgTypes[w.type].de, vers: w.vers ? dm(w.vers) : null, range: R.range(w.range) || null, die: w.dmg, mod: m + duel, slot: main && main.id === id ? 'main' : off && off.id === id ? 'off' : rng && rng.id === id ? 'ranged' : null };
+      return { id, name: w.de, en: I.lang === 'en' ? '' : w.en, n: d.inv.weapons[id], bonus, prof, ab, dmg: dm(w.dmg, duel) + ' ' + D.dmgTypes[w.type].de, vers: w.vers ? dm(w.vers) : null, range: R.range(w.range) || null, die: w.dmg, mod: m + duel + plus('dmg'), slot: main && main.id === id ? 'main' : off && off.id === id ? 'off' : rng && rng.id === id ? 'ranged' : null };
     }).sort((x, y) => (x.slot ? 0 : 1) - (y.slot ? 0 : 1) || y.bonus - x.bonus);
-    d.twf = off ? { name: off.de, dmg: R.dice(off.dmg) + (s.style && s.style.id === 'twf' && d.mod.str !== null ? R.fmt(off.props.includes('f') ? Math.max(d.mod.str, d.mod.dex) : d.mod.str) : '') } : null;
+    const offMod = off ? (s.style && s.style.id === 'twf' ? (off.props.includes('f') ? Math.max(d.mod.str, d.mod.dex) : d.mod.str) : 0) + plus('dmg') : 0;
+    d.twf = off ? { name: off.de, dmg: R.dice(off.dmg) + (offMod ? R.fmt(offMod) : '') } : null;
     if (monk) {
-      const ab = d.mod.dex >= d.mod.str ? 'dex' : 'str', m = d.mod[ab];
-      d.attacks.push({ id: 'unarmed', name: L('Waffenloser Schlag', 'Unarmed Strike'), en: 'Unarmed Strike', n: 1, bonus: m + d.prof, prof: true, ab, dmg: R.dice('1d4') + (m ? (m > 0 ? '+' : '−') + Math.abs(m) : '') + ' ' + D.dmgTypes.b.de, die: '1d4', mod: m });
+      const ab = d.mod.dex >= d.mod.str ? 'dex' : 'str', m = d.mod[ab] + plus('dmg');
+      d.attacks.push({ id: 'unarmed', name: L('Waffenloser Schlag', 'Unarmed Strike'), en: 'Unarmed Strike', n: 1, bonus: d.mod[ab] + d.prof + plus('atk'), prof: true, ab, dmg: R.dice('1d4') + (m ? (m > 0 ? '+' : '−') + Math.abs(m) : '') + ' ' + D.dmgTypes.b.de, die: '1d4', mod: m });
     }
 
     // Zauber
@@ -281,9 +301,9 @@
     d.listPlus = opts.reduce((t, o) => t.concat(o.list || []), []);
     d.featSpells = defs.filter(x => x.type === 'spell').reduce((t, x) => t.concat(picks(x.id)), []);
     if (s.cls && s.cls.spell) {
-      const sp = s.cls.spell, m = d.mod[sp.ab];
-      d.spell = { ab: sp.ab, mod: m, dc: 8 + d.prof + m, atk: d.prof + m, slots: sp.slots, pact: !!sp.pact, mode: sp.mode, cantripN: sp.cantrips,
-        spellN: sp.mode === 'prepared' ? Math.max(1, m + 1) : sp.known, prepN: sp.mode === 'book' ? Math.max(1, m + 1) : 0 };
+      const sp = s.cls.spell, m = d.mod[sp.ab], m0 = d0 ? d0.mod[sp.ab] : m; // Zahl der Zauber folgt dem gebauten Charakter
+      d.spell = { ab: sp.ab, mod: m, dc: 8 + d.prof + m + plus('dc'), atk: d.prof + m + plus('satk'), slots: sp.slots, pact: !!sp.pact, mode: sp.mode, cantripN: sp.cantrips,
+        spellN: sp.mode === 'prepared' ? Math.max(1, m0 + 1) : sp.known, prepN: sp.mode === 'book' ? Math.max(1, m0 + 1) : 0 };
     }
 
     // Merkmale
@@ -301,7 +321,7 @@
     d.load = Object.keys(d.inv.weapons).reduce((t, id) => t + D.by(D.weapons, id).lb * d.inv.weapons[id], 0) + d.inv.armor.reduce((t, id) => t + D.by(D.armor, id).lb, 0) + (d.inv.shield ? 6 : 0) + d.inv.packs.reduce((t, id) => t + D.packs[id].lb, 0);
     d.loadMax = (d.score.str || 10) * 15;
 
-    d.todos = R.todos(c, d);
+    d.todos = d0 ? d0.todos : R.todos(c, d);
     return d;
   };
 
@@ -373,6 +393,7 @@
     L.push('Sprachen: ' + p.langs);
     if (d.attacks.length) L.push('Angriffe: ' + d.attacks.map(a => a.name + ' ' + R.fmt(a.bonus) + ' / ' + a.dmg).join('; '));
     if (d.spell) L.push('Zauber: SG ' + d.spell.dc + ', Angriff ' + R.fmt(d.spell.atk) + '; Zaubertricks: ' + (R.spellNames(c, d).cantrips.join(', ') || '-') + '; Grad 1: ' + (R.spellNames(c, d).spells.map(x => x.name).join(', ') || '-'));
+    { const q = R.play(c); if (played(q)) L.push('Im Spiel: aktuelle TP ' + d.cur + ' von ' + d.hp + ', temporäre TP ' + d.temp + '; Zustände: ' + (q.conds.join(', ') || 'keine') + '; Erschöpfung ' + q.ex + '; Änderungen: ' + (q.mods.filter(m => !m.off).map(m => (m.why || 'ohne Grund') + ' (' + m.ch.map(x => x.t + (x.op === 'set' ? ' = ' : ' ') + x.n).join(', ') + ')').join('; ') || 'keine')); }
     ['traits', 'ideals', 'bonds', 'flaws', 'backstory'].forEach(k => { if (c[k]) L.push({ traits: 'Persönlichkeit', ideals: 'Ideal', bonds: 'Bindung', flaws: 'Makel', backstory: 'Geschichte' }[k] + ': ' + c[k].slice(0, 400)); });
     L.push('Noch offen (Pflicht): ' + (d.todos.filter(t => t.must).map(t => t.text).join('; ') || 'nichts'));
     return L.join('\n');

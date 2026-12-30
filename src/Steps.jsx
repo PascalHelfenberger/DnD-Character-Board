@@ -1,6 +1,7 @@
 /* Die acht Schritte der Erstellung. */
 import banner from './assets/banner.jpg'
-import { Figure, hasBoth } from './figures'
+import { Figure } from './figures'
+import { LookPick } from './Look'
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Dices, Minus, Plus, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -88,10 +89,9 @@ const DetailHead = ({ title, path }) => <div className="flex flex-wrap items-bas
 
 const speedText = (r, sp) => L('Größe: ', 'Size: ') + r.size + ' · ' + L('Bewegungsrate: ', 'Speed: ') + R.m(sp) + ' · ' + L('Sprachen: ', 'Languages: ') + r.langs.map(l => D.by(D.languages, l).de).join(', ')
 const bonusText = b => Object.keys(b || {}).map(a => <li key={a}><b>{abName(a)} +{b[a]}:</b> {D.by(AB, a).what}</li>)
-/* Bild zum Volk; gibt es beide Fassungen, lässt sich das Aussehen wählen. */
+/* Bild zum Volk in der Vorschau. Beim gewählten Volk steht dort die Wahl zwischen Mann und Frau (LookPick). */
 function RacePic({ id }) {
   return <div className="flex flex-col gap-2"><div className="alcove border border-black py-3"><img src={banner} alt="" className="alcove-bg" /><Figure race={id} className="mx-auto h-72 w-full sm:h-96" /></div>
-    {hasBoth(id) && <div className="flex flex-wrap items-center gap-2" role="group" aria-label={L('Aussehen', 'Appearance')}>{[['m', L('Männlich', 'Male')], ['f', L('Weiblich', 'Female')]].map(x => <Chip key={x[0]} pressed={(C.look || 'm') === x[0]} onClick={() => act.look(x[0])}>{x[1]}</Chip>)}<span className="text-sm text-muted-foreground">{L('Ändert nur das Bild, nicht die Werte.', 'Changes only the picture, not your scores.')}</span></div>}
   </div>
 }
 function Race() {
@@ -101,7 +101,7 @@ function Race() {
     const r = D.by(D.races, id), sub = V.s.sub, tr = r.traits.concat(sub ? sub.traits : [])
     return (
       <Plate gold>
-        <DetailHead title={r.de} path={'lineage:' + r.id} /><RacePic id={r.id} /><About r={r} />
+        <DetailHead title={r.de} path={'lineage:' + r.id} /><LookPick /><About r={r} />
         {r.subs && <div className="flex flex-col gap-2 border-t pt-3"><H3>{L('Unterart', 'Subrace')} <Tag tone={sub ? 'ok' : 'warn'}>{sub ? L('erledigt', 'done') : L('noch 1 wählen', '1 more to choose')}</Tag></H3>
           <div className="flex flex-col gap-1.5">{r.subs.map(x => <Opt key={x.id} pressed={C.sub === x.id} onClick={() => act.sub(x.id)}><b>{x.de}</b><Alt>{x.en}</Alt> {x.id !== 'standard' && bonusTags(x.bonus)}<span className="block text-sm text-muted-foreground">{x.blurb} {x.traits.map(t => t.de).join(', ')}.</span></Opt>)}</div></div>}
         <Picks step="race" />
@@ -179,14 +179,15 @@ function Abilities() {
           </div>
         </div>
       ) : <p className="text-sm text-muted-foreground">{L('Wählst du zuerst eine Klasse, verteilt die App die Werte passend dazu.', 'If you choose a class first, the app assigns the scores to suit it.')}</p>}
-      <div className="flex flex-col">
+      {/* Richtet sich nach der Breite der Tafel, nicht nach jener des Fensters. */}
+      <div className="@container flex flex-col">
         {AB.map(a => (
-          <div key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto_3.4rem] items-center gap-x-3 gap-y-1 border-t py-2.5 sm:grid-cols-[minmax(0,1fr)_auto_3.4rem_3.4rem_3.4rem]">
-            <div className="flex min-w-0 items-start gap-2.5"><Icon n={a.id} className="size-11 shrink-0" /><div className="min-w-0"><b>{a.de}</b><Alt>{a.en}</Alt> {s.cls && s.cls.prio[0] === a.id && <Tag tone="ok">{L('Hauptattribut', 'main ability')}</Tag>}<p className="text-sm text-muted-foreground max-sm:hidden">{a.what}</p></div></div>
-            <div>{control(a)}</div>
-            <div className="text-center text-sm text-muted-foreground max-sm:hidden">{V.bonus[a.id] ? '+' + V.bonus[a.id] : '–'}<span className="block text-[.7rem]">{L('Volk', 'race')}</span></div>
-            <div className="text-center max-sm:hidden"><b className="tabular-nums">{V.score[a.id] == null ? '–' : V.score[a.id]}</b><span className="block text-[.7rem] text-muted-foreground">{L('gesamt', 'total')}</span></div>
-            <div className="text-center"><b className="font-display text-lg text-gold-hi tabular-nums">{V.score[a.id] == null ? '–' : R.fmt(V.mod[a.id])}</b><span className="block text-[.7rem] text-muted-foreground sm:hidden">{V.score[a.id] == null ? '' : L('Wert ', 'score ') + V.score[a.id]}</span><span className="block text-[.7rem] text-muted-foreground max-sm:hidden">Mod.</span></div>
+          <div key={a.id} className={cn('grid items-center gap-x-2 gap-y-2 border-t py-2.5 @sm:gap-x-3 @lg:grid-cols-[minmax(0,1fr)_auto_3rem_3rem_4.6rem]', pl ? 'grid-cols-[minmax(0,1fr)_auto_3.4rem]' : 'grid-cols-[minmax(0,1fr)_3.4rem] @sm:grid-cols-[minmax(0,1fr)_auto_3.4rem]')}>
+            <div className="flex min-w-0 items-start gap-2.5"><Icon n={a.id} className={cn('size-9 shrink-0 @sm:size-11', pl && 'hidden @[18rem]:block')} /><div className="min-w-0"><b>{a.de}</b><Alt>{a.en}</Alt> {s.cls && s.cls.prio[0] === a.id && <Tag tone="ok">{L('Hauptattribut', 'main ability')}</Tag>}<p className="text-sm text-muted-foreground hidden @lg:block">{a.what}</p></div></div>
+            <div className={cn(!pl && 'order-last col-span-full @sm:order-none @sm:col-span-1')}>{control(a)}</div>
+            <div className="hidden text-center text-sm text-muted-foreground @lg:block">{V.bonus[a.id] ? '+' + V.bonus[a.id] : '–'}<span className="block text-[.7rem]">{L('Volk', 'race')}</span></div>
+            <div className="hidden text-center @lg:block"><b className="tabular-nums">{(V.raw || V).score[a.id] == null ? '–' : (V.raw || V).score[a.id]}</b><span className="block text-[.7rem] text-muted-foreground">{L('gesamt', 'total')}</span></div>
+            <div className="text-center"><b className="font-display text-lg text-gold-hi tabular-nums">{(V.raw || V).score[a.id] == null ? '–' : R.fmt((V.raw || V).mod[a.id])}</b><span className="block text-[.7rem] text-muted-foreground @lg:hidden">{V.score[a.id] == null ? '' : L('Wert ', 'score ') + V.score[a.id]}</span><span className="block text-[.7rem] text-muted-foreground hidden @lg:block">{L('Modifikator', 'modifier')}</span></div>
           </div>
         ))}
       </div>
@@ -212,7 +213,7 @@ function Background() {
     <Plate>
       <H3>{L('Gesinnung', 'Alignment')}<Alt>Alignment</Alt> <Tag>{L('kann', 'optional')}</Tag></H3>
       <p className="max-w-[66ch] text-sm text-muted-foreground">{L('Eine Orientierung fürs Rollenspiel, kein Regelkorsett. Oben gut, unten böse; links ordnungsliebend, rechts freiheitsliebend.', 'A guide for roleplay, not a straitjacket. Good at the top, evil at the bottom; orderly on the left, freedom-loving on the right.')}</p>
-      <div className="grid grid-cols-3 gap-1.5">{D.alignments.map(a => <Chip key={a.id} pressed={C.alignment === a.id} onClick={() => act.align(a.id)}>{a.de}</Chip>)}</div>
+      <div className="grid grid-cols-3 gap-1.5 max-[400px]:[&>*]:px-1.5 max-[400px]:[&>*]:text-[13px] max-[340px]:[&_svg]:hidden">{D.alignments.map(a => <Chip key={a.id} pressed={C.alignment === a.id} onClick={() => act.align(a.id)}>{a.de}</Chip>)}</div>
       <Chosen items={al ? [{ id: al.id, label: al.de, note: al.what }] : []} />
       <ExplainAll items={D.alignments.map(a => ({ id: a.id, label: a.de, note: a.what }))} />
     </Plate>
@@ -335,9 +336,9 @@ function Spells() {
   return (<>
     <Plate>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label={L('Zauberattribut', 'Casting ability')} value={D.by(AB, sp.ab).ab} /><Stat label={L('Rettungswurf-SG', 'Spell save DC')} value={sp.dc} /><Stat label={L('Zauberangriff', 'Spell attack')} value={R.fmt(sp.atk)} /><Stat label={L('Zauberplätze', 'Spell slots')} value={sp.slots} />
+        <Stat label={L('Zauberattribut', 'Casting ability')} value={D.by(AB, sp.ab).ab} /><Stat label={L('Schwierigkeitsgrad', 'Spell save DC')} value={sp.dc} /><Stat label={L('Zauberangriff', 'Spell attack')} value={R.fmt(sp.atk)} /><Stat label={L('Zauberplätze', 'Spell slots')} value={sp.slots} />
       </div>
-      <p className="max-w-[66ch] text-sm text-muted-foreground">{L('Der Rettungswurf-SG ist die Zahl, die Gegner erreichen müssen, um deinem Zauber zu widerstehen (8 + Übungsbonus + ' + abName(sp.ab) + '). Den Zauberangriff addierst du auf den W20, wenn ein Zauber einen Angriffswurf verlangt.', 'The spell save DC is the number enemies must reach to resist your spell (8 + proficiency bonus + ' + abName(sp.ab) + '). You add the spell attack bonus to the d20 when a spell calls for an attack roll.')}{sp.pact && L(' Als Hexenmeister bekommst du deinen Zauberplatz schon nach einer kurzen Rast zurück.', ' As a warlock you regain your spell slot after a short rest.')}</p>
+      <p className="max-w-[66ch] text-sm text-muted-foreground">{L('Der Schwierigkeitsgrad ist die Zahl, die Gegner erreichen müssen, um deinem Zauber zu widerstehen (8 + Übungsbonus + ' + abName(sp.ab) + '). Den Zauberangriff addierst du auf den W20, wenn ein Zauber einen Angriffswurf verlangt.', 'The Difficulty Class is the number enemies must reach to resist your spell (8 + proficiency bonus + ' + abName(sp.ab) + '). You add the spell attack bonus to the d20 when a spell calls for an attack roll.')}{sp.pact && L(' Als Hexenmeister bekommst du deinen Zauberplatz schon nach einer kurzen Rast zurück.', ' As a warlock you regain your spell slot after a short rest.')}</p>
       {racial}
       {V.domSpells.length > 0 && <div className="flex flex-col gap-1.5"><H3>{L('Domänenzauber', 'Domain spells')} <Tag tone="ok">{L('immer vorbereitet', 'always prepared')}</Tag></H3><Chosen items={V.domSpells.map(id => ({ id, label: D.by(D.spells, id).en, note: D.by(D.spells, id).note + '.' }))} /></div>}
     </Plate>

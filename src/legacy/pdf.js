@@ -38,14 +38,14 @@
     D.skills.forEach(k => { const v = d.skills.find(x => x.id === k.id); T(k.pdf, R.fmt(v.bonus)); if (v.prof) X('Check Box ' + k.cb); });
     T('ProfBonus', '+' + d.prof); T('Passive', num(d.passive));
     T('AC', num(d.ac)); T('Initiative', R.fmt(d.init)); T('Speed', R.m(d.speed));
-    T('HPMax', num(d.hp)); T('HPCurrent', num(d.hp));
+    T('HPMax', num(d.hp)); T('HPCurrent', num(d.cur)); if (d.temp) T('HPTemp', num(d.temp));
     T('HDTotal', s.cls ? '1' : ''); T('HD', s.cls ? R.dice('1d' + d.hd) : '');
 
     const rows = [['Wpn Name', 'Wpn1 AtkBonus', 'Wpn1 Damage'], ['Wpn Name 2', 'Wpn2 AtkBonus ', 'Wpn2 Damage '], ['Wpn Name 3', 'Wpn3 AtkBonus  ', 'Wpn3 Damage ']];
     d.attacks.slice(0, 3).forEach((a, i) => { T(rows[i][0], a.name, 7); T(rows[i][1], R.fmt(a.bonus), 9); T(rows[i][2], a.dmg, 7); });
     const more = d.attacks.slice(3).map(a => a.name + ': ' + R.fmt(a.bonus) + ', ' + a.dmg);
     d.attacks.forEach(a => { if (a.vers) more.push(a.name + L(' zweihändig: ', ' two-handed: ') + a.vers); if (a.range) more.push(a.name + L(' Reichweite ', ' range ') + a.range); });
-    if (d.spell) more.push(L('Zauber (', 'Spells (') + D.by(D.abilities, d.spell.ab).de + L('): Angriff ', '): attack ') + R.fmt(d.spell.atk) + L(', Rettungswurf-SG ', ', save DC ') + d.spell.dc);
+    if (d.spell) more.push(L('Zauber (', 'Spells (') + D.by(D.abilities, d.spell.ab).de + L('): Angriff ', '): attack ') + R.fmt(d.spell.atk) + L(', Schwierigkeitsgrad ', ', save DC ') + d.spell.dc);
     T('AttacksSpellcasting', more.join('\n'), 8);
 
     T('ProficienciesLang', L('Rüstungen: ', 'Armor: ') + p.armor + L('\nWaffen: ', '\nWeapons: ') + p.weapons + L('\nWerkzeuge: ', '\nTools: ') + p.tools + (d.expertTools ? L(' (Diebeswerkzeug mit Expertise)', " (thieves' tools with expertise)") : '') + L('\nSprachen: ', '\nLanguages: ') + p.langs, 8);

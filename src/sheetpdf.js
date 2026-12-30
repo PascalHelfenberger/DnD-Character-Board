@@ -2,6 +2,7 @@
 import { D, R, L, AB, C, V, raceName } from './store'
 import { figureUrl } from './figures'
 import { bagItems, vitals } from './explain'
+import { changeLines } from './playdata'
 
 async function portrait() {
   try {
@@ -39,7 +40,7 @@ export async function buildSheet(P) {
   text([raceName(), s.cls && s.cls.de + L(' Stufe 1', ' level 1'), s.bg && s.bg.de].filter(Boolean).join('  |  '), nx, PH - 73, { size: 11, color: WHITE })
   text([C.alignment && D.by(D.alignments, C.alignment).de, C.player && L('Spieler: ', 'Player: ') + C.player].filter(Boolean).join('  |  '), nx, PH - 89, { size: 9, color: rgb(.95, .87, .75) })
   const vs = vitals(), vw = (PW - 2 * M - 5 * 7) / 6; let y = PH - 168
-  vs.forEach((v, i) => { const x = M + i * (vw + 7); page.drawRectangle({ x, y, width: vw, height: 48, color: PALE, borderColor: GOLD, borderWidth: 1 }); center(v.value, x, vw, y + 21, { size: 19, font: T, color: RED }); let q = 7.5; while (width(v.label, q) > vw - 4) q -= .25; center(v.label, x, vw, y + 7, { size: q, color: GREY }) })
+  vs.forEach((v, i) => { const x = M + i * (vw + 7); page.drawRectangle({ x, y, width: vw, height: 48, color: PALE, borderColor: GOLD, borderWidth: 1 }); center(v.icon === 'hp' && V.hp != null ? V.hp : v.value, x, vw, y + 21, { size: 19, font: T, color: RED }); let q = 7.5; while (width(v.label, q) > vw - 4) q -= .25; center(v.label, x, vw, y + 7, { size: q, color: GREY }) })
   // linke Spalte: Attribute mit Rettungswurf und Fertigkeiten
   const LW = 186, RX = M + LW + 14, RW = PW - M - RX; let ly = y - 20
   title(L('Attribute und Fertigkeiten', 'Abilities and skills'), M, ly, LW); ly -= 12
@@ -68,15 +69,16 @@ export async function buildSheet(P) {
   }
   // Trefferpunkte zum Mitführen
   sec(L('Im Kampf mitführen', 'Track in combat')); const bw = (col.w - 12) / 3
-  ;[[L('Aktuelle TP', 'Current HP'), ''], [L('Temporäre TP', 'Temporary HP'), ''], [L('Trefferwürfel', 'Hit Die'), V.hd ? R.dice('1d' + V.hd) : '']].forEach((b, i) => { const x = col.x + i * (bw + 6); page.drawRectangle({ x, y: col.y - 26, width: bw, height: 34, borderColor: GOLD, borderWidth: .8, color: WHITE }); text(b[0], x + 4, col.y, { size: 6.5, color: GREY }); if (b[1]) center(b[1], x, bw, col.y - 19, { size: 13, font: T }) })
+  ;[[L('Aktuelle TP', 'Current HP'), V.cur != null && V.cur < V.hp ? String(V.cur) : ''], [L('Temporäre TP', 'Temporary HP'), V.temp ? String(V.temp) : ''], [L('Trefferwürfel', 'Hit Die'), V.hd ? R.dice('1d' + V.hd) : '']].forEach((b, i) => { const x = col.x + i * (bw + 6); page.drawRectangle({ x, y: col.y - 26, width: bw, height: 34, borderColor: GOLD, borderWidth: .8, color: WHITE }); text(b[0], x + 4, col.y, { size: 6.5, color: GREY }); if (b[1]) center(b[1], x, bw, col.y - 19, { size: 13, font: T }) })
   col.y -= 41; text(L('Todesrettungswürfe    Erfolge', 'Death saves    Successes'), col.x + 3, col.y, { size: 8 })
   const circles = x => [0, 1, 2].forEach(i => page.drawCircle({ x: x + i * 13, y: col.y + 3, size: 4.2, borderColor: RED, borderWidth: .9, color: WHITE })); const c1 = col.x + 3 + width(L('Todesrettungswürfe    Erfolge', 'Death saves    Successes'), 8) + 11; circles(c1); text(L('Fehlschläge', 'Failures'), c1 + 40, col.y, { size: 8 }); circles(c1 + 40 + width(L('Fehlschläge', 'Failures'), 8) + 11); col.y -= 20
+  const now = changeLines(); if (now.length) { sec(L('Änderungen im Spiel', 'Changes in play')); now.forEach(x => para(x[0], x[1])); col.y -= 5 }
   sec(L('Angriffe', 'Attacks'))
   V.attacks.forEach(a => { need(24); text(a.name, col.x + 3, col.y, { size: 9.5, font: B }); const t = R.fmt(a.bonus); text(t, col.x + col.w * .5, col.y, { size: 10.5, font: B, color: RED }); text(a.dmg, col.x + col.w * .6, col.y, { size: 9 }); const n = [a.range && L('Reichweite ', 'range ') + a.range, a.vers && L('zweihändig ', 'two-handed ') + a.vers, !a.prof && L('nicht geübt', 'not proficient')].filter(Boolean).join(', '); if (n) { col.y -= 9.5; text(n, col.x + 3, col.y, { size: 7.5, color: GREY }) } page.drawLine({ start: { x: col.x, y: col.y - 4 }, end: { x: col.x + col.w, y: col.y - 4 }, thickness: .3, color: GOLD }); col.y -= 14 })
   if (V.twf) para('', L('Bonusaktion mit zweiter Waffe: ', 'Bonus action with second weapon: ') + V.twf.name + ', ' + V.twf.dmg); col.y -= 5
   const sp = R.spellNames(C, V), cant = (C.cantrips || []).map(id => ({ id })).concat(V.extraCantrips), note = id => (D.by(D.spells, id) || {}).note || ''
   if (V.spell || cant.length || sp.spells.length) {
-    sec(L('Zauber', 'Spells')); if (V.spell) { para('', L('Rettungswurf-SG ', 'Save DC ') + V.spell.dc + L('   Zauberangriff ', '   Spell attack ') + R.fmt(V.spell.atk) + L('   Zauberplätze: ', '   Spell slots: ') + V.spell.slots) }
+    sec(L('Zauber', 'Spells')); if (V.spell) { para('', L('Schwierigkeitsgrad ', 'Save DC ') + V.spell.dc + L('   Zauberangriff ', '   Spell attack ') + R.fmt(V.spell.atk) + L('   Zauberplätze: ', '   Spell slots: ') + V.spell.slots) }
     if (cant.length) { text(L('Zaubertricks (beliebig oft)', 'Cantrips (at will)'), col.x + 3, col.y, { size: 9, font: T, color: RED }); col.y -= 12; cant.forEach(x => para(D.by(D.spells, x.id).en + ':', note(x.id), { size: 8 })) }
     if (sp.spells.length) { need(30); text(L('1. Grad (kostet einen Zauberplatz)', '1st level (uses a slot)'), col.x + 3, col.y, { size: 9, font: T, color: RED }); col.y -= 12; sp.spells.forEach(x => para((V.spell && V.spell.mode === 'book' && x.prepared ? '* ' : '') + x.name + ':', note(x.id), { size: 8 })); if (V.spell && V.spell.mode === 'book') para('', L('* heute vorbereitet', '* prepared today'), { size: 7.5 }) }
     if (C.customSpells) para('', C.customSpells); col.y -= 5

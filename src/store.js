@@ -1,4 +1,5 @@
 /* Zustand und Aktionen der Charakterwerkstatt. Die Regeln selbst liegen in src/legacy (data, rules, pdf, names). */
+import { changeLines } from './playdata'
 import { useSyncExternalStore } from 'react'
 
 export const I = window.I18N, D = window.DND, R = window.RULES
@@ -16,7 +17,7 @@ export const stepName = id => ({
   race: L('Volk', 'Race'), class: L('Klasse', 'Class'), abilities: L('Attribute', 'Abilities'), background: L('Hintergrund', 'Background'),
   equipment: L('Ausrüstung', 'Equipment'), spells: L('Zauber', 'Spells'), persona: L('Persönlichkeit', 'Personality'), done: L('Fertig', 'Finish'),
 }[id])
-export const VIEWS = ['erstellen', 'held', 'bogen', 'wuerfel']
+export const VIEWS = ['erstellen', 'held', 'bogen', 'spiel', 'wuerfel']
 
 export const S = { chars: {}, gone: {}, current: null, step: 'race', chat: [], view: 'erstellen', lang: 'de', helperOpen: false, helper: 'wait', running: false, stream: null, undo: null, cloud: false, exportMsg: '', confirm: null, effect: null }
 export let C = null
@@ -221,11 +222,28 @@ export function pickValues(def) {
 
 /* ---------- Bogen als Text und PDF ---------- */
 export function raceName() { const s = V.s; return s.race ? (s.sub && s.race.id !== 'human' ? s.sub.de : s.race.de) : '' }
+/* ---------- Im Spiel ---------- */
+const past = {} // je Charakter die letzten Stände, zum Zurücknehmen
+export const canUndoPlay = () => (past[C.id] || []).length > 0
+/* fn ändert den Spielstand. grow: steigt das Maximum der Trefferpunkte, steigen die aktuellen mit (Zauber wie Hilfe). */
+export function play(text, fn, grow) {
+  const p = clone(R.play(C)), had = V.cur, max = V.hp
+  ;(past[C.id] = past[C.id] || []).push(C.play ? clone(C.play) : null); if (past[C.id].length > 20) past[C.id].shift()
+  const kept = p.hp; fn(p); C.play = p
+  const n = R.derive(C)
+  if (n.hp != null && p.hp === kept && n.hp !== max) p.hp = n.hp > max ? had + (grow && had > 0 ? n.hp - max : 0) : Math.min(had, n.hp)
+  if (p.hp != null && n.hp != null && p.hp >= n.hp) p.hp = null
+  if (text) p.log = [{ at: Date.now(), text }].concat(p.log).slice(0, 40)
+  S.effect = null; commit()
+}
+export function undoPlay() { const l = past[C.id]; if (!l || !l.length) return; C.play = l.pop(); commit() }
+
 export function sheetText() {
   const s = V.s, p = R.profText(V), sp = R.spellNames(C, V), out = []
   out.push((C.name || L('Namenloser Charakter', 'Unnamed character')).toUpperCase())
   out.push([raceName(), s.cls && s.cls.de + ' 1', s.bg && s.bg.de, C.alignment && D.by(D.alignments, C.alignment).de].filter(Boolean).join(' · '))
-  out.push('', L('RK ', 'AC ') + V.ac + L(' · TP ', ' · HP ') + (V.hp || '–') + L(' · Initiative ', ' · Initiative ') + R.fmt(V.init) + L(' · Bewegungsrate ', ' · Speed ') + R.m(V.speed) + L(' · Übungsbonus +', ' · Proficiency bonus +') + V.prof + L(' · Passive Wahrnehmung ', ' · Passive Perception ') + V.passive)
+  out.push('', L('RK ', 'AC ') + V.ac + L(' · TP ', ' · HP ') + (V.hp == null ? '–' : V.cur < V.hp ? V.cur + '/' + V.hp : V.hp) + L(' · Initiative ', ' · Initiative ') + R.fmt(V.init) + L(' · Bewegungsrate ', ' · Speed ') + R.m(V.speed) + L(' · Übungsbonus +', ' · Proficiency bonus +') + V.prof + L(' · Passive Wahrnehmung ', ' · Passive Perception ') + V.passive)
+  { const ch = changeLines(); if (ch.length) out.push('', L('ÄNDERUNGEN IM SPIEL', 'CHANGES IN PLAY'), ch.map(x => x[0] + ' ' + x[1]).join('\n')) }
   out.push('', L('ATTRIBUTE', 'ABILITY SCORES'), AB.map(a => a.ab + ' ' + (V.score[a.id] == null ? '–' : V.score[a.id] + ' (' + R.fmt(V.mod[a.id]) + ')')).join(' · '))
   out.push('', L('RETTUNGSWÜRFE', 'SAVING THROWS'), V.saves.map(x => x.de + ' ' + R.fmt(x.bonus) + (x.prof ? '*' : '')).join(' · '))
   out.push('', L('FERTIGKEITEN (* geübt)', 'SKILLS (* proficient)'), V.skills.map(x => x.de + ' ' + R.fmt(x.bonus) + (x.expert ? '**' : x.prof ? '*' : '')).join(' · '))

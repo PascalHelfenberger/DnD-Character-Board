@@ -67,13 +67,14 @@ export function Opt({ pressed, onClick, disabled, children }) {
 }
 
 /* Achteckiges Wertefeld, wie die Kästen auf dem Charakterbogen */
-export function Stat({ label, value, sub, title, icon }) {
+export const TONE = { up: 'text-ok', down: 'text-[#ff8f76]' }
+export function Stat({ label, value, sub, title, icon, tone }) {
   return (
     <div className="oct min-w-0" title={title}>
       <div className="flex flex-col items-center justify-center px-1 py-1.5 text-center">
         {icon && <Icon n={icon} className="mb-0.5 size-9" />}
-        <span className="max-w-full truncate text-[.68rem] uppercase tracking-wider text-muted-foreground">{label}</span>
-        <b className={cn('leading-tight text-gold-hi tabular-nums', /[a-z]/i.test(String(value)) ? 'py-0.5 font-sans text-[1.05rem]' : 'font-num text-xl')}>{value}</b>
+        <span className="max-w-full text-[.8rem] leading-tight text-muted-foreground [hyphens:auto] [overflow-wrap:anywhere]">{label}</span>
+        <b className={cn('leading-tight text-gold-hi tabular-nums', /[a-z]/i.test(String(value)) ? 'py-0.5 font-sans text-[1.05rem]' : 'font-num text-xl', tone && TONE[tone])}>{value}</b>
         {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
       </div>
     </div>

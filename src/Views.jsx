@@ -10,7 +10,7 @@ import { Alt, Plate, E } from './parts'
 
 /* ---------- Würfel-Hilfe ---------- */
 const SHAPES = { 4: '30,6 56,52 4,52', 6: '10,10 50,10 50,50 10,50', 8: '30,3 55,30 30,57 5,30', 10: '30,3 55,26 30,57 5,26', 12: '30,4 56,23 46,54 14,54 4,23', 20: '30,3 54,16.5 54,43.5 30,57 6,43.5 6,16.5', 100: '30,3 46,8 56,22 56,38 46,52 30,57 14,52 4,38 4,22 14,8' }
-const use = n => ({ 4: L('Dolch, kleine Boni', 'Dagger, small bonuses'), 6: L('Kurzschwert, Feuerball', 'Shortsword, fireball'), 8: L('Langschwert, Heilung', 'Longsword, healing'), 10: L('Schwere Waffen', 'Heavy weapons'), 12: L('Zweihandaxt', 'Greataxe'), 20: L('Jeder Erfolgswurf', 'Every success roll'), 100: L('Zufallstabellen', 'Random tables') }[n])
+const use = n => ({ 4: L('Dolch, kleine Boni', 'Dagger, small bonuses'), 6: L('Kurzschwert, Feuerball', 'Shortsword, fireball'), 8: L('Langschwert, Heilung', 'Longsword, healing'), 10: L('Schwere Waffen', 'Heavy weapons'), 12: L('Zweihandaxt', 'Greataxe'), 20: L('Jeder Erfolgswurf', 'Every success roll'), 100: L('Zufalls\u00adtabellen', 'Random tables') }[n])
 const W = () => (I.lang === 'en' ? 'd' : 'W')
 function Die({ n, val }) {
   return (
@@ -51,7 +51,7 @@ export function DiceView() {
           <p>{L('Die Schreibweise 2W6+3 liest du so: zwei sechsseitige Würfel werfen, Augen zusammenzählen, 3 dazu.', 'Read the notation 2d6+3 like this: roll two six-sided dice, add them up, then add 3.')}</p>
         </div>
         <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">{[4, 6, 8, 10, 12, 20, 100].map(n => (
-          <button key={n} type="button" onClick={() => rollDie(n)} className="flex flex-col items-center gap-0.5 rounded-md border bg-card px-1 py-2 outline-none hover:border-gold focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-24">
+          <button key={n} type="button" onClick={() => rollDie(n)} className="flex flex-col items-center gap-0.5 rounded-md border bg-card px-1 py-2 outline-none max-[360px]:px-0 hover:border-gold focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-24">
             <span key={tray.last && tray.last[0] === n ? tray.key : 0} className={tray.last && tray.last[0] === n ? 'die-roll' : ''}><Die n={n} val={tray.vals[n] || (n === 100 ? '%' : n)} /></span>
             <b className="subtitle text-sm">{w}{n}</b><span className="text-center text-[.72rem] leading-tight text-muted-foreground">{use(n)}</span>
           </button>
@@ -68,12 +68,12 @@ export function DiceView() {
           <h2 className="title text-[1.45rem] sm:text-[1.6rem]"><E>{L('Der W20 entscheidet', 'The d20 decides')}</E></h2>
           <p>{L('Fast alles Ungewisse läuft gleich ab: W20 werfen, deinen Bonus addieren, mit einem Zielwert vergleichen. Bist du gleich hoch oder höher, gelingt es.', 'Almost everything uncertain works the same way: roll a d20, add your bonus, compare with a target number. If you meet or beat it, you succeed.')}</p>
           <dl className="grid gap-2">
-            <Term t={L('Attributswurf', 'Ability check')} alt="Ability Check">{L('Klettern, lügen, Spuren lesen. Bonus ist der Wert der passenden Fertigkeit auf deinem Bogen. Zielwert ist der Schwierigkeitsgrad (SG, englisch DC), den die Spielleitung festlegt.', 'Climbing, lying, tracking. The bonus is the matching skill on your sheet. The target is the Difficulty Class (DC) set by the Dungeon Master.')}</Term>
-            <Term t={L('Angriffswurf', 'Attack roll')} alt="Attack Roll">{L('Bonus ist der Angriffsbonus deiner Waffe oder deines Zaubers. Zielwert ist die Rüstungsklasse (RK, englisch AC) des Gegners.', 'The bonus is the attack bonus of your weapon or spell. The target is the enemy\'s Armor Class (AC).')}</Term>
+            <Term t={L('Attributswurf', 'Ability check')} alt="Ability Check">{L('Klettern, lügen, Spuren lesen. Bonus ist der Wert der passenden Fertigkeit auf deinem Bogen. Zielwert ist der Schwierigkeitsgrad (englisch Difficulty Class), den die Spielleitung festlegt.', 'Climbing, lying, tracking. The bonus is the matching skill on your sheet. The target is the Difficulty Class set by the Dungeon Master.')}</Term>
+            <Term t={L('Angriffswurf', 'Attack roll')} alt="Attack Roll">{L('Bonus ist der Angriffsbonus deiner Waffe oder deines Zaubers. Zielwert ist die Rüstungsklasse (englisch Armor Class) des Gegners.', 'The bonus is the attack bonus of your weapon or spell. The target is the enemy\'s Armor Class.')}</Term>
             <Term t={L('Rettungswurf', 'Saving throw')} alt="Saving Throw">{L('Du wehrst dich gegen Gift, Feuerball oder Zauber. Bonus steht bei den Rettungswürfen. Zielwert ist der SG des Effekts.', 'You resist poison, a fireball or a spell. The bonus is listed under saving throws. The target is the effect\'s DC.')}</Term>
           </dl>
-          <Table>
-            <TableHeader><TableRow><TableHead>{L('Aufgabe', 'Task')}</TableHead><TableHead className="text-center">{L('SG', 'DC')}</TableHead><TableHead>{L('Aufgabe', 'Task')}</TableHead><TableHead className="text-center">{L('SG', 'DC')}</TableHead></TableRow></TableHeader>
+          <Table className="max-sm:text-[.85rem] max-sm:[&_td]:px-1 max-sm:[&_td]:whitespace-normal max-sm:[&_th]:px-1">
+            <TableHeader><TableRow><TableHead>{L('Aufgabe', 'Task')}</TableHead><TableHead className="text-center">{L('Zielwert', 'Target')}</TableHead><TableHead>{L('Aufgabe', 'Task')}</TableHead><TableHead className="text-center">{L('Zielwert', 'Target')}</TableHead></TableRow></TableHeader>
             <TableBody>{[[L('Sehr leicht', 'Very easy'), 5, L('Schwer', 'Hard'), 20], [L('Leicht', 'Easy'), 10, L('Sehr schwer', 'Very hard'), 25], [L('Mittel', 'Medium'), 15, L('Fast unmöglich', 'Nearly impossible'), 30]].map(r => <TableRow key={r[1]}><TableCell>{r[0]}</TableCell><TableCell className="text-center tabular-nums">{r[1]}</TableCell><TableCell>{r[2]}</TableCell><TableCell className="text-center tabular-nums">{r[3]}</TableCell></TableRow>)}</TableBody>
           </Table>
           <p><b>{L('Übungsbonus', 'Proficiency bonus')}</b><Alt>Proficiency Bonus</Alt>: {L('Auf Stufe 1 sind das +2. Du addierst ihn nur bei Dingen, in denen du geübt bist. Die Werkstatt hat ihn in deinen Werten schon eingerechnet.', 'At level 1 this is +2. You only add it to things you are proficient in. The workshop has already included it in your values.')}</p>

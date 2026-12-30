@@ -3,7 +3,7 @@
 (function (g) {
   'use strict';
   const I = g.I18N || require('./i18n.js'), D = g.DND || require('./data.js');
-  const set = (node, key, de, en) => { Object.defineProperty(node, key, { enumerable: true, configurable: true, get: () => (I.lang === 'en' ? en : de) }); };
+  const set = (node, key, de, en) => { Object.defineProperty(node, key, { enumerable: true, configurable: true, get: () => I.full(I.lang === 'en' ? en : de) }); };
   const loc = x => { I.localize(x); return x; };
   const each = (list, key, map) => Object.keys(map).forEach(id => { const n = D.by(list, id); if (!n) throw new Error('unbekannt: ' + id); set(n, key, map[id][0], map[id][1]); });
 

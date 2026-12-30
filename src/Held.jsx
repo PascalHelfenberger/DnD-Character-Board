@@ -7,7 +7,9 @@ import { cn } from '@/lib/utils'
 import { I, D, R, L, AB, S, C, V, act, raceName } from './store'
 import { Alt, H3, Icon, Notice, Plate, Stat, Tag, E } from './parts'
 import { Figure } from './figures'
-import { armorIcon, armorInfo, bagItems, gearInfo, isAmmo, isCloth, isFocus, packInfo, shieldInfo, vitals, weaponInfo } from './explain'
+import { LookToggle } from './Look'
+import { HeartPulse } from 'lucide-react'
+import { tone, tones, armorIcon, armorInfo, bagItems, gearInfo, isAmmo, isCloth, isFocus, packInfo, shieldInfo, vitals, weaponInfo } from './explain'
 import banner from './assets/banner.jpg'
 
 function Roster() {
@@ -108,8 +110,9 @@ export function HeldView({ mobile }) {
             <div className="relative -mx-7 grid min-w-0 place-items-end self-stretch py-4 sm:-mx-4"><span className="pedestal" /><Figure className="relative h-[372px] w-full sm:h-[520px]" /></div>
             {side(['armor', 'cloth', 'focus', 'pack'])}
           </div>
-          <div className="grid grid-cols-4 gap-2">{vitals().slice(0, 4).map(v => <Stat key={v.short} icon={v.icon} label={v.short} value={v.value} title={v.text} />)}</div>
-          <div className="grid grid-cols-6 gap-1.5">{AB.map(a => <Stat key={a.id} label={a.ab} value={V.score[a.id] == null ? '–' : R.fmt(V.mod[a.id])} title={a.de + ': ' + a.what} />)}</div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{vitals().slice(0, 4).map(v => <Stat key={v.short} icon={v.icon} label={v.label} value={v.value} title={v.text} tone={tones()[v.icon]} />)}</div>
+          <div className="grid grid-cols-2 gap-1.5 min-[380px]:grid-cols-3 xl:grid-cols-6">{AB.map(a => <Stat key={a.id} label={a.de} value={V.score[a.id] == null ? '–' : R.fmt(V.mod[a.id])} title={a.de + ': ' + a.what} tone={V.raw ? tone(V.score[a.id], V.raw.score[a.id]) : undefined} />)}</div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><LookToggle /><Button asChild className="border border-gold/70"><a href="#spiel"><HeartPulse />{L('Werte im Spiel ändern', 'Change values in play')}</a></Button></div>
           {must > 0 && <Notice>{L('Dieser Held ist noch nicht fertig: ' + must + ' Entscheidungen fehlen. ', 'This hero is not finished: ' + must + ' decisions missing. ')}<a className="underline" href="#erstellen">{L('Weiter erstellen', 'Keep building')}</a></Notice>}
         </Plate>
         <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-12">
